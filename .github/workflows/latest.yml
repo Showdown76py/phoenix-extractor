@@ -1,0 +1,37 @@
+name: Latest Phoenix build
+
+on:
+  schedule:
+    # every 3 hours
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: latest-build
+  cancel-in-progress: false
+
+jobs:
+  latest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download and extract the latest linux-x64 build
+        run: ./latest.sh "$RUNNER_TEMP/appimages"
+
+      - name: Commit new builds
+        run: |
+          git add builds
+          if git diff --cached --quiet; then
+            echo "nothing new"
+            exit 0
+          fi
+          build=$(python3 -c 'import json; b = json.load(open("builds/latest-linux-x64/build_info.json")); print("native %d, client %d" % (b["native_build_number"], b["client_build_number"]))')
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "[EXTRACTOR] Build $build"
+          git push
