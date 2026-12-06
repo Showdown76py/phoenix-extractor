@@ -1,4 +1,4 @@
-use crate::{SCRATCH, appimage::App, certificates::BUNDLE};
+use crate::{SCRATCH, certificates::BUNDLE, package::App};
 use anyhow::Result;
 use std::{
     fs::{self, File},
@@ -50,8 +50,9 @@ pub fn launch(app: &App, name: &str) -> Result<Running> {
     )?;
     let log = File::create(log_path(name))?;
     let script = "printf '\\n' | gnome-keyring-daemon --unlock --components=secrets >/dev/null 2>&1; \
-        openbox >/dev/null 2>&1 & exec \"$APPDIR/AppRun\"";
-    let child = Command::new("dbus-run-session")
+        openbox >/dev/null 2>&1 & exec \"$PHOENIX\"";
+    let mut command = Command::new("dbus-run-session");
+    command
         .args(["--", "sh", "-c", script])
         .env_clear()
         .env("PATH", "/usr/bin:/bin")
@@ -62,18 +63,21 @@ pub fn launch(app: &App, name: &str) -> Result<Running> {
         .env("XDG_RUNTIME_DIR", &runtime)
         .env("XDG_SESSION_TYPE", "x11")
         .env("SSL_CERT_FILE", BUNDLE)
-        // like the AppImage launcher does
-        .env("APPIMAGE", format!("/opt/{}", app.file_name))
-        .env("APPDIR", &app.root)
+        .env("PHOENIX", &app.binary)
         .current_dir(&home)
         .uid(USER)
         .gid(USER)
         .stdin(Stdio::null())
         .stdout(log.try_clone()?)
         .stderr(log)
-        .process_group(0)
-        .spawn()?;
-    Ok(Running(child))
+        .process_group(0);
+    if app.appimage {
+        // like the AppImage launcher does
+        command
+            .env("APPIMAGE", format!("/opt/{}", app.file_name))
+            .env("APPDIR", &app.root);
+    }
+    Ok(Running(command.spawn()?))
 }
 
 pub fn screenshot(path: &Path) {

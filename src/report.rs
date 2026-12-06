@@ -1,5 +1,5 @@
 use crate::{
-    appimage::App,
+    package::App,
     binary_scan::Scan,
     capture::{Connection, Data},
 };
@@ -301,6 +301,7 @@ pub fn write(
         .as_str()
         .context("client_version missing")?;
 
+    // appimage_* names kept for index.json, they also hold distro packages now
     let mut build = json!({
         "appimage_file": app.file_name,
         "appimage_sha256": app.sha256,

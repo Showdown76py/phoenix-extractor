@@ -1,11 +1,12 @@
 # phoenix-extractor
 
-Reads the constants and network fingerprints of a Discord Phoenix Linux AppImage.
+Reads the constants and network fingerprints of a Discord Phoenix Linux build,
+either an AppImage or a `full.distro` package from Discord's CDN.
 Phoenix runs unmodified, headless, in a container without network, against a fake Discord.
 
-    ./extract.sh Discord.AppImage [output dir]
+    ./extract.sh <Discord.AppImage | full.distro> [output dir]
 
-To download the newest linux-x64 build listed on sunbird.tools and extract it, if not done yet:
+To download the linux-x64 build Sunbird recommends (`update.sunbird.tools/discord.json`) and extract it, if not done yet:
 
     ./latest.sh [download dir]
 

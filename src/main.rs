@@ -1,8 +1,8 @@
-mod appimage;
 mod binary_scan;
 mod capture;
 mod certificates;
 mod fake_discord;
+mod package;
 mod phoenix_process;
 mod qr_login;
 mod report;
@@ -17,16 +17,16 @@ const SCRATCH: &str = "/tmp/extractor";
 #[tokio::main]
 async fn main() -> Result<()> {
     let args: Vec<String> = env::args().skip(1).collect();
-    let [appimage, output] = args.as_slice() else {
-        bail!("usage: phoenix-extractor <Discord.AppImage> <output dir>");
+    let [package, output] = args.as_slice() else {
+        bail!("usage: phoenix-extractor <Discord.AppImage | full.distro> <output dir>");
     };
     if env::var_os("PHOENIX_EXTRACTOR_CONTAINER").is_none() {
         bail!("run it with ./extract.sh: it must stay in the offline container");
     }
     let scratch = Path::new(SCRATCH);
     std::fs::create_dir_all(scratch)?;
-    println!("[1/4] unpacking the AppImage");
-    let app = appimage::unpack(Path::new(appimage), scratch)?;
+    println!("[1/4] unpacking the package");
+    let app = package::unpack(Path::new(package), scratch)?;
     let scan = binary_scan::scan(&app.binary)?;
     let masks = signature_mask::read(&app.binary)?;
 
